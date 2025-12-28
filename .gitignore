@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+fraud.db
+fraud.db.wal
+fraud_readonly.db
+.DS_Store
