@@ -3,12 +3,15 @@ import json
 import logging
 from datetime import datetime
 
+import os
+
 logger = logging.getLogger(__name__)
 
 class StorageAgent:
-    def __init__(self, db_path='fraud.db'):
-        self.db_path = db_path
-        self.con = duckdb.connect(db_path)
+    def __init__(self, db_path=None):
+        self.db_path = db_path or os.getenv('DB_PATH', 'fraud.db')
+        # Explicitly allow automatic access mode (READ_WRITE by default if possible)
+        self.con = duckdb.connect(self.db_path, config={'access_mode': 'AUTOMATIC'})
         self._initialize_db()
 
     def _initialize_db(self):

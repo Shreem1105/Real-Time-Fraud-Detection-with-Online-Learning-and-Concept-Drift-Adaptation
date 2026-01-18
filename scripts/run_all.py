@@ -37,7 +37,18 @@ if __name__ == "__main__":
     msg_queue = None
     if mode == 'local':
         msg_queue = multiprocessing.Queue()
+        msg_queue = multiprocessing.Queue()
         print("Initialized in-memory event queue.")
+
+    # Clean up stale WAL file to prevent locking issues on startup/restart
+    db_path = os.getenv('DB_PATH', 'fraud.db')
+    wal_path = f"{db_path}.wal"
+    if os.path.exists(wal_path):
+        print(f"Removing stale WAL file: {wal_path}")
+        try:
+            os.remove(wal_path)
+        except OSError as e:
+            print(f"Warning: Could not remove WAL file: {e}")
 
     # Create processes
     p_metrics = multiprocessing.Process(target=run_metrics)

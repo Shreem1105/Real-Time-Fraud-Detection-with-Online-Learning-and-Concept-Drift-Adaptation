@@ -11,11 +11,15 @@ from fraud_detection.streaming.stream_connector import StreamProducer
 fake = Faker()
 
 class FraudEventGenerator:
-    def __init__(self, mode='kafka', topic='transactions', bootstrap_servers='localhost:9092', local_queue=None):
+    def __init__(self, mode='kafka', topic='transactions', bootstrap_servers=None, local_queue=None):
+        if bootstrap_servers is None:
+             import os
+             bootstrap_servers = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
         self.producer = StreamProducer(mode, topic, bootstrap_servers, local_queue)
         self.running = True
         self.event_count = 0
         self.drift_active = False
+        self.flash_attack_active = False
 
     def generate_event(self):
         """
@@ -30,7 +34,12 @@ class FraudEventGenerator:
         # Drift: amounts ~ $500, high fraud chance OR different merchant category
         
         # Simulate Label (Ground Truth)
-        if self.drift_active:
+        if self.flash_attack_active:
+            # FLASH ATTACK: High frequency, high value, 100% fraud
+            is_fraud = True
+            amount = np.random.uniform(2000, 5000)
+            
+        elif self.drift_active:
             # Shifted distribution: Higher amounts, more fraud
             is_fraud = random.random() < 0.30  # 30% fraud rate during drift
             amount = abs(np.random.normal(500, 100)) if is_fraud else abs(np.random.normal(100, 50))
@@ -60,6 +69,13 @@ class FraudEventGenerator:
                 if self.event_count == drift_after and not self.drift_active:
                     print("\n!!! TRIGGERING CONCEPT DRIFT !!!\n")
                     self.drift_active = True
+
+                # Check for Flash Attack Trigger (e.g. 300 events after drift)
+                flash_attack_start = drift_after + 300
+                if self.event_count == flash_attack_start and not self.flash_attack_active:
+                    print("\n!!! FLASH ATTACK STARTED !!!\n")
+                    self.flash_attack_active = True
+                    delay = 0.01 # Speed up for flash attack
                 
                 event = self.generate_event()
                 
@@ -68,7 +84,7 @@ class FraudEventGenerator:
                 
                 self.event_count += 1
                 if self.event_count % 100 == 0:
-                     sys.stdout.write(f"\rGenerated {self.event_count} events... (Drift: {self.drift_active})")
+                     sys.stdout.write(f"\rGenerated {self.event_count} events... (Drift: {self.drift_active}, Flash: {self.flash_attack_active})")
                      sys.stdout.flush()
                 
                 time.sleep(delay)

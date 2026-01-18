@@ -13,7 +13,10 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(level
 logger = logging.getLogger(__name__)
 
 class TransactionProcessor:
-    def __init__(self, mode='kafka', topic='transactions', bootstrap_servers='localhost:9092', local_queue=None):
+    def __init__(self, mode='kafka', topic='transactions', bootstrap_servers=None, local_queue=None):
+        if bootstrap_servers is None:
+             import os
+             bootstrap_servers = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
         self.consumer = StreamConsumer(mode, topic, bootstrap_servers, local_queue)
         self.feature_engineer = FeatureEngineer()
         self.model = OnlineFraudModel()
